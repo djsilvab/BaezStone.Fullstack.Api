@@ -195,7 +195,135 @@ Por eso no se editó `appsettings.json`: el mismo binario sigue funcionando en W
 
 ---
 
-## 7. Migraciones de EF Core: qué son y qué hizo `dotnet ef`
+## 7. Cómo se crean variables de entorno en Linux Mint
+
+Un proceso en Linux recibe del sistema una lista de pares `CLAVE=valor` llamada *entorno*, y todo proceso hijo (shell, `dotnet`, `docker`, VS Code…) hereda una copia.
+
+- `MIVAR=hola` crea una **variable de shell**: solo existe dentro de esa shell.
+- `export MIVAR=hola` la convierte en **variable de entorno**: los procesos hijos también la ven.
+
+Consecuencia práctica: `dotnet run` y `dotnet ef` son procesos hijos del shell, así que **sin `export` no reciben la variable**. Además, cada terminal y cada invocación nueva son procesos distintos: un `export` hecho en un comando no sobrevive al siguiente.
+
+| Alcance | Cómo se define | Duración |
+|---|---|---|
+| Sesión actual | `export VAR=valor` | Hasta cerrar la terminal |
+| Un solo comando | `VAR=valor comando` | Solo ese proceso |
+| Proyecto | `set -a; source .env; set +a` | La sesión actual |
+| Terminales nuevas (usuario) | `~/.bashrc`, `~/.profile`, `~/.config/environment.d/*.conf` | Persistente |
+| Todo el sistema | `/etc/environment`, `/etc/profile.d/*.sh` | Persistente |
+| Servicio systemd | `Environment=` / `EnvironmentFile=` | Mientras corre el servicio |
+| Contenedor Docker | `environment:` / `env_file:` en Compose | Mientras corre el contenedor |
+
+### 7.1 Solo en la sesión actual (lo usado en esta guía)
+
+```bash
+export AppSettings__Token="$(openssl rand -base64 64 | tr -d '\n')"
+export ConnectionStrings__ClienteConnection="Server=localhost,1433;Database=ClienteDB;User Id=sa;Password=<password>;TrustServerCertificate=True;MultipleActiveResultSets=true"
+export ASPNETCORE_ENVIRONMENT=Development
+export ASPNETCORE_URLS=http://localhost:5082
+```
+
+- Vive mientras esa terminal esté abierta; otro terminal no la ve.
+- Se elimina con `unset AppSettings__Token`.
+
+### 7.2 Solo para un comando concreto
+
+```bash
+ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5082 dotnet run --no-launch-profile
+```
+
+La variable existe únicamente durante ese proceso. Útil para pruebas puntuales sin contaminar la sesión.
+
+### 7.3 Desde un archivo `.env` del proyecto
+
+```bash
+set -a            # todo lo que se asigne se exporta automáticamente
+source .env       # carga MSSQL_SA_PASSWORD
+set +a            # desactiva el modo
+```
+
+- `.env` está en `.gitignore`; los secretos no entran al repo.
+- Es una convención **de la aplicación**, no del sistema: algo tiene que leerlo (tu shell, Compose, `direnv`…).
+- En Docker Compose, `.env` se usa para **interpolar** `${MSSQL_SA_PASSWORD}` en el YAML, pero **no** mete todas las variables en el contenedor. Para eso están `environment:` (lo usado aquí) o `env_file:`.
+
+### 7.4 Persistente para tu usuario
+
+| Archivo | Cuándo se lee | Uso típico |
+|---|---|---|
+| `~/.bashrc` | Bash **interactivo** (terminales) | Variables de desarrollo en terminales nuevas |
+| `~/.profile` | Sesión de **login** (incluye el login gráfico de Mint) | Variables que deben ver las apps gráficas |
+| `~/.config/environment.d/*.conf` | Sesión de usuario de **systemd** | Formato `CLAVE=valor`, sin `export` |
+
+Ejemplo en `~/.bashrc`:
+
+```bash
+export ASPNETCORE_ENVIRONMENT=Development
+export ASPNETCORE_URLS=http://localhost:5082
+```
+
+Aplicar sin reiniciar: `source ~/.bashrc`.
+
+> **No pongas secretos aquí**: `~/.bashrc` suele ser legible por otros usuarios y queda en texto plano. Para secretos: `.env` con `chmod 600`, User Secrets o un gestor de contraseñas.
+
+### 7.5 Persistente para todo el sistema
+
+| Archivo | Formato | Notas |
+|---|---|---|
+| `/etc/environment` | `CLAVE=valor` | Sin `export` ni expansión de variables; lo lee PAM para todas las sesiones. |
+| `/etc/profile` y `/etc/profile.d/*.sh` | Shell | Solo shells de login. |
+| `/etc/bash.bashrc` | Shell | Bash interactivo de todos los usuarios. |
+
+Requieren `sudo` y afectan a todas las cuentas; no es recomendable para una API en desarrollo.
+
+### 7.6 En un servicio systemd
+
+```ini
+[Service]
+Environment=ASPNETCORE_ENVIRONMENT=Production
+EnvironmentFile=/etc/baezstone/api.env
+```
+
+`EnvironmentFile` es la forma limpia de dar secretos a un servicio: archivo con permisos `600` y dueño del usuario del servicio.
+
+### 7.7 Alternativa idiomática: User Secrets
+
+El proyecto ya tiene `<UserSecretsId>` en el `.csproj`, así que User Secrets funciona también en Linux (guarda en `~/.microsoft/usersecrets/<id>/secrets.json`):
+
+```bash
+cd BaezStone.Fullstack.Api
+dotnet user-secrets set "AppSettings:Token" "$(openssl rand -base64 64 | tr -d '\n')"
+dotnet user-secrets set "ConnectionStrings:ClienteConnection" "Server=localhost,1433;..."
+dotnet user-secrets list
+```
+
+Ventaja: archivo fuera del repo y con permisos del usuario. Limitación: **solo se carga con `ASPNETCORE_ENVIRONMENT=Development`**. Las variables de entorno siguen siendo la opción más portable entre entornos.
+
+### 7.8 Cómo comprobar que quedaron definidas
+
+```bash
+printenv AppSettings__Token >/dev/null && echo "token definido"
+printenv ConnectionStrings__ClienteConnection >/dev/null && echo "cadena definida"
+printenv ASPNETCORE_ENVIRONMENT
+env | grep -E '^(ASPNETCORE_|DOTNET_|AppSettings__)'
+```
+
+`printenv AppSettings__Token` imprime el secreto; mejor redirigir a `/dev/null` o usar `[ -n "$VAR" ] && echo OK`.
+
+### 7.9 Seguridad y errores típicos
+
+| Síntoma / riesgo | Causa o mitigación |
+|---|---|
+| `AppSettings:Token no está configurado` | Se exportó en otro terminal o faltó `export`. |
+| La API sigue usando LocalDB | La variable no está exportada o el nombre no es `ConnectionStrings__ClienteConnection`. |
+| Funciona en la terminal pero no en VS Code | VS Code se lanzó antes del `export` o desde el menú gráfico, que no lee `~/.bashrc`. |
+| El contenedor no ve la variable | Compose solo interpola; falta `environment:`/`env_file:` en el YAML. |
+| `sudo dotnet ...` pierde las variables | `sudo` resetea el entorno; usar `sudo -E` con precaución o un `EnvironmentFile`. |
+| Valor con `;` o `$` truncado | Entrecomillar: `export X="a;b"` (en comillas dobles `$` se expande; en simples no). |
+| Secreto visible para otros procesos | En Linux, el entorno es legible vía `/proc/<pid>/environ` por el mismo usuario/root; no exportar secretos de larga vida. |
+
+---
+
+## 8. Migraciones de EF Core: qué son y qué hizo `dotnet ef`
 
 Una migración es código C# generado por EF Core (`Migrations/2026..._AgregarUsuario.cs`) con operaciones `Up`/`Down`, más un snapshot del modelo (`*.Designer.cs` y `ApplicationDbContextModelSnapshot.cs`). El proyecto ya tenía **10 migraciones** tipadas; no hay que escribir SQL a mano.
 
@@ -230,7 +358,7 @@ docker exec baezstone-sqlserver /opt/mssql-tools18/bin/sqlcmd \
 
 ---
 
-## 8. La herramienta `dotnet-ef` y `global.json`
+## 9. La herramienta `dotnet-ef` y `global.json`
 
 `dotnet ef` no viene con el SDK: es una *global tool* (paquete NuGet). Con el SDK 10 la instalación falló:
 
@@ -258,7 +386,7 @@ Conceptos:
 
 ---
 
-## 9. Por qué la API se sirve por HTTP y no por HTTPS
+## 10. Por qué la API se sirve por HTTP y no por HTTPS
 
 `Program.cs` tiene `UseHttpsRedirection()` y `launchSettings.json` usa `https://localhost:7276` con un certificado de desarrollo que Linux no confía. Con `--no-launch-profile` y `ASPNETCORE_URLS=http://localhost:5082`:
 
@@ -268,7 +396,7 @@ Conceptos:
 
 ---
 
-## 10. Flujo completo, resumido
+## 11. Flujo completo, resumido
 
 ```
 .env ──interpola──▶ compose.yaml ──▶ contenedor sqlservr (uid 10001)
@@ -298,7 +426,7 @@ Verificación real obtenida el 2026-12-11:
 
 ---
 
-## 11. Conceptos para una entrevista
+## 12. Conceptos para una entrevista
 
 - **Imagen / contenedor / volumen**: la imagen es la plantilla inmutable; el contenedor es una instancia con capa de escritura; el volumen o bind mount es la persistencia fuera del ciclo de vida del contenedor.
 - **Publicar vs exponer**: `ports` publica en el host; `expose` solo es visible en la red interna de Docker.
@@ -312,7 +440,7 @@ Verificación real obtenida el 2026-12-11:
 
 ---
 
-## 12. Chuleta de comandos
+## 13. Chuleta de comandos
 
 ```bash
 # --- Puesta en marcha ---
@@ -346,7 +474,7 @@ docker compose down -v               # eliminar contenedor y volumen (si aplica)
 
 ---
 
-## 13. Errores frecuentes y causa
+## 14. Errores frecuentes y causa
 
 | Síntoma | Causa / solución |
 |---|---|
@@ -355,5 +483,5 @@ docker compose down -v               # eliminar contenedor y volumen (si aplica)
 | Healthcheck `unhealthy` | `sqlcmd` en otra ruta (`/opt/mssql-tools/bin/`) o contraseña incorrecta en el healthcheck. |
 | `AppSettings:Token no está configurado` al arrancar o al usar `dotnet ef` | Falta `AppSettings__Token` (también lo necesita EF en design-time). |
 | Error de login `sa` por certificado | Añadir `TrustServerCertificate=True`. |
-| `dotnet ef` no instala con SDK 10 | Instalar bajo SDK 6 con `global.json` temporal (sección 8). |
+| `dotnet ef` no instala con SDK 10 | Instalar bajo SDK 6 con `global.json` temporal (sección 9). |
 | HTTP 500 al consultar | Ver logs de la API y `docker compose logs sqlserver`; el middleware devuelve `ResponseDto`. |
