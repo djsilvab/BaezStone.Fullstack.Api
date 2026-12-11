@@ -19,6 +19,8 @@ Linux Mint no tiene SQL Server nativo. La solución es ejecutar **solo la base d
 
 El plan original está en `/datos/documentos/opencode_ia/plan_opci_n_a_sql_server_en_docker_api_net_6_en_linux_mint.md`.
 
+Guía didáctica ampliada (conceptos de Docker, permisos, configuración .NET, migraciones y `global.json`): `docs/guia-sqlserver-docker-linux.md`.
+
 ## 2. Archivos creados
 
 | Archivo | Contenido |
