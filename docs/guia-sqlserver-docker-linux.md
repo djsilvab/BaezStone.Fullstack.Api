@@ -6,7 +6,7 @@
 | Alcance | `BaezStone.Fullstack.Api` en Linux Mint con SQL Server 2022 en Docker; API `.NET 6` en el host |
 | Estado | Verificado el 2026-12-11: contenedor `healthy`, 10/10 migraciones, Swagger 200, JWT 201/200 |
 | Documento operativo | `docs/RF-04-linux-docker.md` (registro de la implementación) |
-| Archivos del repo | `compose.yaml`, `.env.example`, `.env` (local, ignorado), `docs/guia-sqlserver-docker-linux.md` |
+| Archivos del repo | `compose.yaml`, `.env.example`, `.env` (local, ignorado), `scripts/linux/dev-env.sh`, `docs/guia-sqlserver-docker-linux.md` |
 
 > Esta guía explica **por qué** funciona la Opción A, no solo los comandos. Está pensada como material de estudio: Docker, configuración de .NET, SQL Auth y migraciones de EF Core.
 
@@ -246,6 +246,14 @@ set +a            # desactiva el modo
 - Es una convención **de la aplicación**, no del sistema: algo tiene que leerlo (tu shell, Compose, `direnv`…).
 - En Docker Compose, `.env` se usa para **interpolar** `${MSSQL_SA_PASSWORD}` en el YAML, pero **no** mete todas las variables en el contenedor. Para eso están `environment:` (lo usado aquí) o `env_file:`.
 
+En este repo, el cargador recomendado es `scripts/linux/dev-env.sh`:
+
+```bash
+source scripts/linux/dev-env.sh
+```
+
+Lee `.env` con un parser propio (no lo ejecuta como shell), genera `AppSettings__Token` si falta, construye `ConnectionStrings__ClienteConnection` y fija `ASPNETCORE_ENVIRONMENT`/`ASPNETCORE_URLS` si no están definidas. Debe **sourcearse**, no ejecutarse: en un subshell los `export` no vuelven al shell padre.
+
 ### 7.4 Persistente para tu usuario
 
 | Archivo | Cuándo se lee | Uso típico |
@@ -453,15 +461,13 @@ docker compose up -d
 docker compose ps                    # esperar "Up ... (healthy)"
 
 # --- Migraciones ---
-set -a; source .env; set +a
-export AppSettings__Token="$(openssl rand -base64 64 | tr -d '\n')"
-export ConnectionStrings__ClienteConnection="Server=localhost,1433;Database=ClienteDB;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
+source scripts/linux/dev-env.sh
 cd BaezStone.Fullstack.Api && dotnet ef database update
 
 # --- API ---
-export ASPNETCORE_ENVIRONMENT=Development
-export ASPNETCORE_URLS=http://localhost:5082
-dotnet run --no-launch-profile
+cd /datos/desarrollo/demos/NET/BaezStone.Fullstack.Api
+source scripts/linux/dev-env.sh     # define entorno, token y cadena
+cd BaezStone.Fullstack.Api && dotnet run --no-launch-profile
 # Swagger: http://localhost:5082/swagger
 
 # --- Ciclo de vida ---

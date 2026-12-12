@@ -7,7 +7,7 @@
 | Estado | Implementado y verificado el 2026-12-11 (contenedor `healthy`, 10 migraciones, Swagger 200, JWT 201/200) |
 | Fecha del documento | 2026-12-11 |
 | Depende de | `RF-01` (clientes), `RF-02` (JWT) |
-| Archivos | `compose.yaml`, `.env.example` (versionados); `.env` (local, ignorado por `.gitignore:7`); `docs/RF-04-linux-docker.md` |
+| Archivos | `compose.yaml`, `.env.example` (versionados); `.env` (local, ignorado por `.gitignore:7`); `scripts/linux/dev-env.sh`; `docs/RF-04-linux-docker.md` |
 
 ## 1. Contexto
 
@@ -28,6 +28,7 @@ Guía didáctica ampliada (conceptos de Docker, permisos, configuración .NET, m
 | `compose.yaml` | Servicio `sqlserver` con `mcr.microsoft.com/mssql/server:2022-latest`, `ACCEPT_EULA`, `MSSQL_PID=Developer`, `MSSQL_MEMORY_LIMIT_MB=2048`, `mem_limit: 3g`, puerto `1433`, bind mount `/datos/mssql-data:/var/opt/mssql`, `restart: unless-stopped` y healthcheck con `sqlcmd` |
 | `.env.example` | Placeholder `MSSQL_SA_PASSWORD=CambiaEstaPassword#2026` y reglas de contraseña |
 | `.env` | Contraseña SA local; **no se versiona** (`.gitignore:7`) |
+| `scripts/linux/dev-env.sh` | Carga `.env` con un parser propio, genera/exporta el token JWT y construye la cadena de conexión; se usa con `source` |
 
 Notas del compose:
 
@@ -74,14 +75,14 @@ dotnet tool install --global dotnet-ef --version 6.0.36
 export PATH="$PATH:$HOME/.dotnet/tools"
 
 cd /datos/desarrollo/demos/NET/BaezStone.Fullstack.Api
-set -a; source .env; set +a
-export AppSettings__Token="$(openssl rand -base64 64 | tr -d '\n')"
-export ConnectionStrings__ClienteConnection="Server=localhost,1433;Database=ClienteDB;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
+source scripts/linux/dev-env.sh
 
+# Migraciones (cwd = carpeta del .csproj)
 cd BaezStone.Fullstack.Api
 dotnet ef database update
 ```
 
+- `scripts/linux/dev-env.sh` lee `.env` sin ejecutarlo como shell, genera `AppSettings__Token` si no está definido y construye `ConnectionStrings__ClienteConnection` con la contraseña SA.
 - El token también es obligatorio para `dotnet ef`: `Program.cs:15-20` valida antes de `builder.Build()`.
 - `TrustServerCertificate=True` es necesario por el certificado autofirmado del contenedor.
 - Con SDK 10, `dotnet tool install dotnet-ef --version 6.0.36` falla con `DotnetToolSettings.xml no encontrado`; de ahí el `global.json` temporal con SDK 6.
@@ -90,16 +91,13 @@ dotnet ef database update
 
 ```bash
 cd /datos/desarrollo/demos/NET/BaezStone.Fullstack.Api
-set -a; source .env; set +a
-export AppSettings__Token="$(openssl rand -base64 64 | tr -d '\n')"
-export ConnectionStrings__ClienteConnection="Server=localhost,1433;Database=ClienteDB;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
-export ASPNETCORE_ENVIRONMENT=Development
-export ASPNETCORE_URLS=http://localhost:5082
+source scripts/linux/dev-env.sh
 
 cd BaezStone.Fullstack.Api
 dotnet run --no-launch-profile
 ```
 
+- El script deja `ASPNETCORE_ENVIRONMENT=Development` y `ASPNETCORE_URLS=http://localhost:5082`; se pueden sobreescribir exportándolas antes de `source`.
 - `--no-launch-profile` evita el perfil HTTPS (`https://localhost:7276`) cuyo certificado Linux no confía.
 - Sin puerto HTTPS, `UseHttpsRedirection` solo emite un warning y sirve HTTP.
 - Swagger: `http://localhost:5082/swagger`.
