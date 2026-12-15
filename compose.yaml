@@ -9,7 +9,7 @@ services:
       MSSQL_MEMORY_LIMIT_MB: "2048"
     mem_limit: 3g
     ports:
-      - "1433:1433"
+      - "${MSSQL_BIND_ADDR:-127.0.0.1}:${MSSQL_HOST_PORT:-1433}:1433"
     volumes:
       - /datos/mssql-data:/var/opt/mssql
     restart: unless-stopped

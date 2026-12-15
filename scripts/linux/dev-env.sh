@@ -72,7 +72,7 @@ if [[ -z "${AppSettings__Token:-}" ]]; then
   export AppSettings__Token="$(openssl rand -base64 64 | tr -d '\n')"
 fi
 
-export ConnectionStrings__ClienteConnection="Server=localhost,1433;Database=ClienteDB;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
+export ConnectionStrings__ClienteConnection="Server=127.0.0.1,${MSSQL_HOST_PORT:-1433};Database=ClienteDB;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
 export ASPNETCORE_ENVIRONMENT="${ASPNETCORE_ENVIRONMENT:-Development}"
 export ASPNETCORE_URLS="${ASPNETCORE_URLS:-http://localhost:5082}"
 

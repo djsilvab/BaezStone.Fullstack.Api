@@ -25,10 +25,11 @@ Guía didáctica ampliada (conceptos de Docker, permisos, configuración .NET, m
 
 | Archivo | Contenido |
 |---|---|
-| `compose.yaml` | Servicio `sqlserver` con `mcr.microsoft.com/mssql/server:2022-latest`, `ACCEPT_EULA`, `MSSQL_PID=Developer`, `MSSQL_MEMORY_LIMIT_MB=2048`, `mem_limit: 3g`, puerto `1433`, bind mount `/datos/mssql-data:/var/opt/mssql`, `restart: unless-stopped` y healthcheck con `sqlcmd` |
-| `.env.example` | Placeholder `MSSQL_SA_PASSWORD=CambiaEstaPassword#2026` y reglas de contraseña |
+| `compose.yaml` | Servicio `sqlserver` con `mcr.microsoft.com/mssql/server:2022-latest`, `ACCEPT_EULA`, `MSSQL_PID=Developer`, `MSSQL_MEMORY_LIMIT_MB=2048`, `mem_limit: 3g`, puerto `127.0.0.1:1433` (parametrizado con `MSSQL_BIND_ADDR` y `MSSQL_HOST_PORT`), bind mount `/datos/mssql-data:/var/opt/mssql`, `restart: unless-stopped` y healthcheck con `sqlcmd` |
+| `.env.example` | Placeholder `MSSQL_SA_PASSWORD=CambiaEstaPassword#2026`, reglas de contraseña y variables `MSSQL_BIND_ADDR=127.0.0.1` / `MSSQL_HOST_PORT=1433` |
 | `.env` | Contraseña SA local; **no se versiona** (`.gitignore:7`) |
 | `scripts/linux/dev-env.sh` | Carga `.env` con un parser propio, genera/exporta el token JWT y construye la cadena de conexión; se usa con `source` |
+| `scripts/linux/check-ports.sh` | Falla si algún contenedor publica puertos fuera de loopback (`127.0.0.1`/`[::1]`); se ejecuta tras cada `docker compose up` |
 
 Notas del compose:
 
@@ -38,6 +39,7 @@ Notas del compose:
 ## 3. Requisitos
 
 - Docker Engine + Compose v2 (probado con 29.1.3 / 2.40.3, `data-root` en `/datos/docker`).
+- `/etc/docker/daemon.json` con `"ip": "127.0.0.1"` para que cualquier puerto publicado sin IP explícita quede en loopback (defensa en profundidad).
 - Runtime .NET 6 y SDK (probado con SDK 6.0.428/10.0.405 y runtime 6.0.36).
 - `openssl` para generar el token JWT.
 - `sqlcmd` no es necesario en el host: se usa dentro del contenedor.
@@ -82,7 +84,7 @@ cd BaezStone.Fullstack.Api
 dotnet ef database update
 ```
 
-- `scripts/linux/dev-env.sh` lee `.env` sin ejecutarlo como shell, genera `AppSettings__Token` si no está definido y construye `ConnectionStrings__ClienteConnection` con la contraseña SA.
+- `scripts/linux/dev-env.sh` lee `.env` sin ejecutarlo como shell, genera `AppSettings__Token` si no está definido y construye `ConnectionStrings__ClienteConnection` con la contraseña SA. La cadena usa `Server=127.0.0.1,${MSSQL_HOST_PORT:-1433}`; con `127.0.0.1` se evita el intento previo a `::1` de `localhost`.
 - El token también es obligatorio para `dotnet ef`: `Program.cs:15-20` valida antes de `builder.Build()`.
 - `TrustServerCertificate=True` es necesario por el certificado autofirmado del contenedor.
 - Con SDK 10, `dotnet tool install dotnet-ef --version 6.0.36` falla con `DotnetToolSettings.xml no encontrado`; de ahí el `global.json` temporal con SDK 6.
@@ -126,7 +128,7 @@ dotnet run --no-launch-profile
 - **Persistencia**: los datos viven en `/datos/mssql-data`; `docker compose down` no borra el directorio.
 - **Pin de versión**: `2022-latest` puede cambiar de CU; fijar una etiqueta concreta si se necesita reproducibilidad.
 - **Net6 fuera de soporte**: `dotnet build` muestra `NETSDK1138`; es línea base, no una regresión.
-- **Puerto 1433**: si se levanta otro SQL Server local, cambiar el mapeo (`"1434:1433"`) y la cadena de conexión.
+- **Puerto 1433**: si se levanta otro SQL Server local, definir `MSSQL_HOST_PORT=1434` en `.env`; `compose.yaml` y `dev-env.sh` lo toman automáticamente.
 
 ## 9. Operación y limpieza
 
