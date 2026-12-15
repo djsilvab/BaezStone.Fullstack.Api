@@ -41,7 +41,7 @@ Ventajas de esta separación (frente a contenerizar también la API):
 |---|---|
 | **Imagen** | `mcr.microsoft.com/mssql/server:2022-latest`: plantilla inmutable (Ubuntu + binarios de SQL Server). |
 | **Contenedor** | Instancia en ejecución de esa imagen, con su propia capa de escritura. |
-| **Puerto publicado** | `1433:1433` expone el puerto del contenedor en el host. Sin esto, la API no podría conectar. |
+| **Puerto publicado** | `1433:1433` publica el puerto en todas las interfaces del host (accesible desde la red); `127.0.0.1:1433:1433` lo limita a la máquina local. Sin publicar, la API (fuera de Docker) no podría conectar. |
 | **Bind mount** | `/datos/mssql-data:/var/opt/mssql` monta una carpeta del host dentro del contenedor. |
 | **Volumen nombrado** | Alternativa gestionada por Docker. Al inicializarse desde una imagen vacía, **hereda propietario y permisos** del directorio de la imagen. |
 | **Healthcheck** | Comando que Docker ejecuta periódicamente dentro del contenedor para decidir si está `healthy`. |
@@ -65,7 +65,7 @@ services:
       MSSQL_MEMORY_LIMIT_MB: "2048"
     mem_limit: 3g
     ports:
-      - "1433:1433"
+      - "${MSSQL_BIND_ADDR:-127.0.0.1}:${MSSQL_HOST_PORT:-1433}:1433"
     volumes:
       - /datos/mssql-data:/var/opt/mssql
     restart: unless-stopped
@@ -84,7 +84,7 @@ services:
 | `MSSQL_SA_PASSWORD` | Contraseña del usuario `sa`. SQL Server exige ≥8 caracteres y 3 de 4 categorías (mayúsculas, minúsculas, números, símbolos). |
 | `MSSQL_MEMORY_LIMIT_MB: "2048"` | El motor de SQL Server reserva memoria de forma agresiva; se acota. |
 | `mem_limit: 3g` | Límite del contenedor (cgroup), por encima del límite del motor. |
-| `ports` | `host:contenedor`. Publica `1433` para que la API (fuera de Docker) conecte a `localhost:1433`. |
+| `ports` | `IP_host:puerto_host:puerto_contenedor`. Se publica solo en `127.0.0.1` (loopback) porque la API corre en el mismo host; no necesita ser visible desde la red. |
 | `volumes` (bind mount) | Persistencia en el host; sobrevive a `docker rm` y `docker compose down`. |
 | `restart: unless-stopped` | Reinicia el contenedor si falla o si se reinicia la máquina. |
 | `healthcheck` | Ejecuta `sqlcmd ... SELECT 1` dentro del contenedor cada 10 s. |
@@ -171,6 +171,7 @@ Server=localhost;Database=ClienteDB;Trusted_Connection=True;MultipleActiveResult
 Server=localhost,1433;Database=ClienteDB;User Id=sa;Password=<password>;TrustServerCertificate=True;MultipleActiveResultSets=true
 ```
 
+- `scripts/linux/dev-env.sh` construye la cadena con `Server=127.0.0.1,${MSSQL_HOST_PORT:-1433}`; usar `127.0.0.1` evita el intento previo a `::1` y el consiguiente retardo.
 - `TrustServerCertificate=True`: evita validar la cadena de confianza del certificado autofirmado del contenedor.
   - Dato de precisión: este proyecto resuelve `Microsoft.Data.SqlClient` **2.1.7**, donde `Encrypt` no viene activado por defecto. La opción se añadió por robustez y por paridad con versiones modernas (4.x+), donde `Encrypt=true` es el valor por defecto.
 - `MultipleActiveResultSets=true` (MARS) se conserva por paridad con Windows.
@@ -437,7 +438,7 @@ Verificación real obtenida el 2026-12-11:
 ## 12. Conceptos para una entrevista
 
 - **Imagen / contenedor / volumen**: la imagen es la plantilla inmutable; el contenedor es una instancia con capa de escritura; el volumen o bind mount es la persistencia fuera del ciclo de vida del contenedor.
-- **Publicar vs exponer**: `ports` publica en el host; `expose` solo es visible en la red interna de Docker.
+- **Publicar vs exponer**: `ports` publica en el host; `expose` solo es visible en la red interna de Docker. Ojo con la interfaz: `1433:1433` abre el puerto a toda la red y `ufw` no lo filtra (Docker inserta sus reglas antes); `127.0.0.1:1433:1433` lo limita a loopback.
 - **Bind mount vs volumen nombrado**: el bind depende de una ruta y de sus permisos en el host; el volumen lo gestiona Docker y hereda permisos de la imagen al inicializarse.
 - **Configuración en .NET**: jerarquía con `__`, precedencia entorno > User Secrets > appsettings, y por qué los secretos no van al repo.
 - **SQL Auth vs Integrated Auth**: `Trusted_Connection` es Windows-only; en Linux, usuario/contraseña y `TrustServerCertificate` si el certificado es autofirmado.
@@ -491,3 +492,5 @@ docker compose down -v               # eliminar contenedor y volumen (si aplica)
 | Error de login `sa` por certificado | Añadir `TrustServerCertificate=True`. |
 | `dotnet ef` no instala con SDK 10 | Instalar bajo SDK 6 con `global.json` temporal (sección 9). |
 | HTTP 500 al consultar | Ver logs de la API y `docker compose logs sqlserver`; el middleware devuelve `ResponseDto`. |
+| `bind: address already in use` al arrancar el contenedor | Otro proceso usa el puerto; verlo con `ss -ltnp \| grep 1433` o definir `MSSQL_HOST_PORT=1434` en `.env`. |
+| Conexión lenta la primera vez | `localhost` se resuelve primero a `::1`; usar `127.0.0.1,1433` en la cadena. |
