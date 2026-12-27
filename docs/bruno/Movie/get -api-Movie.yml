@@ -1,0 +1,89 @@
+info:
+  name: get /api/Movie
+  type: http
+  seq: 1
+  tags:
+    - Movie
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/Movie"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Success
+    request:
+      url: "{{baseUrl}}/api/Movie"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: text/plain
+      body:
+        type: text
+        data: |-
+          [
+            {
+              "id": 0,
+              "nombre": "",
+              "categoryId": 0,
+              "categoryNombre": "",
+              "director": ""
+            }
+          ]
+  - name: 200 Response
+    description: Success
+    request:
+      url: "{{baseUrl}}/api/Movie"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "id": 0,
+              "nombre": "",
+              "categoryId": 0,
+              "categoryNombre": "",
+              "director": ""
+            }
+          ]
+  - name: 200 Response
+    description: Success
+    request:
+      url: "{{baseUrl}}/api/Movie"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: text/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "id": 0,
+              "nombre": "",
+              "categoryId": 0,
+              "categoryNombre": "",
+              "director": ""
+            }
+          ]

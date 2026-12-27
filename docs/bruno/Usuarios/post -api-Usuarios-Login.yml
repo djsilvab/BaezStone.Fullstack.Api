@@ -1,0 +1,279 @@
+info:
+  name: post /api/Usuarios/Login
+  type: http
+  seq: 1
+  tags:
+    - Usuarios
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/Usuarios/Login"
+  body:
+    type: json
+    data: |-
+      {
+        "userName": "{{userName}}",
+        "password": "{{password}}"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: bru.setVar("token", res.body.result.token);
+    - type: tests
+      code: |-
+        test("login responde 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Success
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: text/plain
+      body:
+        type: text
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 200 Response
+    description: Success
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 200 Response
+    description: Success
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: text/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 400 Response
+    description: Bad Request
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: text/plain
+      body:
+        type: text
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 400 Response
+    description: Bad Request
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 400 Response
+    description: Bad Request
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: text/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 401 Response
+    description: Unauthorized
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: text/plain
+      body:
+        type: text
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 401 Response
+    description: Unauthorized
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 401 Response
+    description: Unauthorized
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Login"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: text/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }

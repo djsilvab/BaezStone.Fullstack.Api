@@ -1,0 +1,6 @@
+info:
+  name: Movie
+  type: folder
+
+request:
+  auth: inherit

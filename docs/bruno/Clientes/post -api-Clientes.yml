@@ -1,0 +1,234 @@
+info:
+  name: post /api/Clientes
+  type: http
+  seq: 2
+  tags:
+    - Clientes
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/Clientes"
+  body:
+    type: json
+    data: |-
+      {
+        "id": 0,
+        "nombres": "",
+        "apellidos": "",
+        "direccion": "",
+        "telefono": ""
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 201 Response
+    description: Created
+    request:
+      url: "{{baseUrl}}/api/Clientes"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "id": 0,
+            "nombres": "",
+            "apellidos": "",
+            "direccion": "",
+            "telefono": ""
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: text/plain
+      body:
+        type: text
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 201 Response
+    description: Created
+    request:
+      url: "{{baseUrl}}/api/Clientes"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "id": 0,
+            "nombres": "",
+            "apellidos": "",
+            "direccion": "",
+            "telefono": ""
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 201 Response
+    description: Created
+    request:
+      url: "{{baseUrl}}/api/Clientes"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "id": 0,
+            "nombres": "",
+            "apellidos": "",
+            "direccion": "",
+            "telefono": ""
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: text/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 400 Response
+    description: Bad Request
+    request:
+      url: "{{baseUrl}}/api/Clientes"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "id": 0,
+            "nombres": "",
+            "apellidos": "",
+            "direccion": "",
+            "telefono": ""
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: text/plain
+      body:
+        type: text
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }
+  - name: 400 Response
+    description: Bad Request
+    request:
+      url: "{{baseUrl}}/api/Clientes"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "id": 0,
+            "nombres": "",
+            "apellidos": "",
+            "direccion": "",
+            "telefono": ""
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }
+  - name: 400 Response
+    description: Bad Request
+    request:
+      url: "{{baseUrl}}/api/Clientes"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "id": 0,
+            "nombres": "",
+            "apellidos": "",
+            "direccion": "",
+            "telefono": ""
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: text/json
+      body:
+        type: json
+        data: |-
+          {
+            "type": "",
+            "title": "",
+            "status": 0,
+            "detail": "",
+            "instance": ""
+          }
+  - name: 500 Response
+    description: Server Error
+    request:
+      url: "{{baseUrl}}/api/Clientes"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "id": 0,
+            "nombres": "",
+            "apellidos": "",
+            "direccion": "",
+            "telefono": ""
+          }
+    response:
+      status: 500
+      statusText: Internal Server Error
+      body:
+        type: text
+        data: ""

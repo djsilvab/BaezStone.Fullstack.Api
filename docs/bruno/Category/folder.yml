@@ -1,0 +1,6 @@
+info:
+  name: Category
+  type: folder
+
+request:
+  auth: inherit
