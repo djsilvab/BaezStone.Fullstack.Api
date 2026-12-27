@@ -1,0 +1,269 @@
+info:
+  name: post /api/Usuarios/Register
+  type: http
+  seq: 2
+  tags:
+    - Usuarios
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/Usuarios/Register"
+  body:
+    type: json
+    data: |-
+      {
+        "userName": "{{userName}}",
+        "password": "{{password}}"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 201 Response
+    description: Created
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Register"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: text/plain
+      body:
+        type: text
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 201 Response
+    description: Created
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Register"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 201 Response
+    description: Created
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Register"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: text/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 400 Response
+    description: Bad Request
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Register"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: text/plain
+      body:
+        type: text
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 400 Response
+    description: Bad Request
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Register"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 400 Response
+    description: Bad Request
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Register"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: text/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 409 Response
+    description: Conflict
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Register"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: text/plain
+      body:
+        type: text
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 409 Response
+    description: Conflict
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Register"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 409 Response
+    description: Conflict
+    request:
+      url: "{{baseUrl}}/api/Usuarios/Register"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "userName": "",
+            "password": ""
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: text/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }

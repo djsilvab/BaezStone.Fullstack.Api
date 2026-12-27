@@ -1,0 +1,80 @@
+info:
+  name: get /api/Clientes
+  type: http
+  seq: 1
+  tags:
+    - Clientes
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/Clientes"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: Success
+    request:
+      url: "{{baseUrl}}/api/Clientes"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: text/plain
+      body:
+        type: text
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 200 Response
+    description: Success
+    request:
+      url: "{{baseUrl}}/api/Clientes"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
+  - name: 200 Response
+    description: Success
+    request:
+      url: "{{baseUrl}}/api/Clientes"
+      method: GET
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: text/json
+      body:
+        type: json
+        data: |-
+          {
+            "isSuccess": false,
+            "result": "",
+            "displayMessage": "",
+            "errorMessages": []
+          }
